@@ -1,0 +1,36 @@
+# Local development only (NFR-022)
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: tat
+      POSTGRES_USER: tat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tat"]
+      interval: 3s
+      retries: 20
+  redis:
+    image: redis:7
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://tat:${POSTGRES_PASSWORD}@db/tat
+      REDIS_URL: redis://redis:6379/0
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+  web:
+    image: node:22-alpine
+    working_dir: /web
+    volumes: [./web:/web, webmodules:/web/node_modules]
+    command: sh -c "npm ci && npm run dev -- --host"
+    environment:
+      API_TARGET: http://api:8000
+    ports: ["127.0.0.1:5173:5173"]
+    depends_on: [api]
+volumes:
+  dbdata:
+  webmodules:
