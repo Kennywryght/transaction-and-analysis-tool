@@ -20,6 +20,7 @@ def setup_logging(app: FastAPI) -> None:
     @app.middleware("http")
     async def log_request(request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = str(uuid.uuid4())
+        request.state.request_id = request_id
         started = time.perf_counter()
         response = await call_next(request)
         response.headers["X-Request-ID"] = request_id
