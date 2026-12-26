@@ -104,3 +104,7 @@ def request_reset(body: EmailIn, db: Db) -> None:
 @router.post("/password-reset/confirm", status_code=204)
 def confirm_reset(body: ResetIn, db: Db) -> None:
     service.reset_password(db, body.token, body.password)
+
+
+def current_user(db: Db, session: Current) -> User:
+    return db.get_one(User, session.user_id)

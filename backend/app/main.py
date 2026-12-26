@@ -7,8 +7,9 @@ from app.core.errors import AppError, app_error_handler
 from app.core.logging import setup_logging
 from app.modules.accounts.router import router as accounts_router
 from app.modules.health.router import router as health_router
+from app.modules.projects.router import router as projects_router
 
-app = FastAPI(title="Transcription and Analysis Tool", version="0.2.0")
+app = FastAPI(title="Transcription and Analysis Tool", version="0.3.0")
 
 
 @app.middleware("http")
@@ -27,3 +28,4 @@ setup_logging(app)
 app.add_exception_handler(AppError, app_error_handler)
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(accounts_router, prefix="/api/v1")
+app.include_router(projects_router, prefix="/api/v1")
