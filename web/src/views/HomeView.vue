@@ -1,18 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
 
 import { api } from "../api";
 import { useAuth } from "../stores/auth";
 
 const auth = useAuth();
-const router = useRouter();
 const message = ref("");
 
-async function signOut(): Promise<void> {
-  await auth.end("/auth/logout");
-  await router.push("/login");
-}
 async function signOutOthers(): Promise<void> {
   await auth.end("/auth/sessions/revoke-others");
   message.value = "Other sessions have been signed out.";
@@ -32,21 +26,22 @@ async function create(): Promise<void> {
 
 <template>
   <section class="card">
-    <h1>Welcome, {{ auth.user?.name }}</h1>
-    <p>{{ auth.user?.email }}</p>
-    <h2>Projects</h2>
+    <h1>Your projects</h1>
     <form @submit.prevent="create">
-      <input v-model="title" required maxlength="200" aria-label="Project title"
-        placeholder="New project title">
-      <button>Create</button>
+      <label>New project <input v-model="title" required maxlength="200"
+        placeholder="e.g. Health access study"></label>
+      <button>Create project</button>
     </form>
-    <p v-for="p in projects" :key="p.id">
-      <RouterLink :to="`/projects/${p.id}`">{{ p.title }}</RouterLink>
-      ({{ p.role }}{{ p.deleted_at ? ", deleted" : p.archived_at ? ", archived" : "" }},
-      updated {{ new Date(p.updated_at).toLocaleDateString() }})
-    </p>
-    <button @click="signOut">Sign out</button>
-    <button @click="signOutOthers">Sign out other sessions</button>
-    <p role="status">{{ message }}</p>
+    <p v-if="!projects.length">No projects yet. Create your first one above.</p>
+    <div class="tiles">
+      <RouterLink v-for="p in projects" :key="p.id" class="panel tile" :to="`/projects/${p.id}`">
+        <h3>{{ p.title }}</h3>
+        <span class="badge">{{ p.deleted_at ? "deleted" : p.archived_at ? "archived" : p.role }}
+        </span>
+        <small>Updated {{ new Date(p.updated_at).toLocaleDateString() }}</small>
+      </RouterLink>
+    </div>
+    <p><button type="button" @click="signOutOthers">Sign out other devices</button>
+      <span role="status">{{ message }}</span></p>
   </section>
 </template>

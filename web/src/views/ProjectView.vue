@@ -3,11 +3,13 @@ import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import { api } from "../api";
+import RecordingsPanel from "../components/RecordingsPanel.vue";
 
 interface Member { user_id: string | null; email: string; role: string }
 
 const router = useRouter();
-const url = `/projects/${useRoute().params.id}`;
+const id = String(useRoute().params.id);
+const url = `/projects/${id}`;
 const project = ref<{ title: string; role: string; archived_at: string | null;
   deleted_at: string | null }>();
 const members = ref<Member[]>([]);
@@ -35,6 +37,8 @@ const invite = () => run(async () => {
 const remove = (m: Member) => run(() => api(
   m.user_id ? `${url}/members/${m.user_id}` : `${url}/invitations/${m.email}`,
   undefined, "DELETE"));
+const changeRole = (m: Member, event: Event) => run(() => api(
+  `${url}/members/${m.user_id}`, { role: (event.target as HTMLSelectElement).value }, "PATCH"));
 async function destroy(): Promise<void> {
   if (!confirm("Delete this project? You can restore it for 30 days.")) return;
   await run(() => api(url, undefined, "DELETE"));
@@ -45,29 +49,46 @@ onMounted(() => run(async () => {}));
 
 <template>
   <section class="card">
-    <RouterLink to="/">← Projects</RouterLink>
     <p role="status" class="error">{{ message }}</p>
     <template v-if="project">
-      <h1>{{ project.title }}</h1>
-      <p>Your role: {{ project.role }}</p>
-      <template v-if="project.role === 'owner'">
-        <h2>Members</h2>
-        <p v-for="m in members" :key="m.email">
-          {{ m.email }} ({{ m.role }})
-          <button v-if="m.role !== 'owner'" @click="remove(m)">Remove</button>
+      <div class="row between">
+        <h1>{{ project.title }}</h1>
+        <span class="badge">{{ project.role }}</span>
+      </div>
+      <RecordingsPanel v-if="project.role !== 'viewer'" :project-id="id" />
+      <p v-else class="panel">Approved reports will appear here.</p>
+      <details v-if="project.role === 'owner'">
+        <summary>Members ({{ members.length }})</summary>
+        <p v-for="m in members" :key="m.email" class="row between">
+          <span>{{ m.email }} <span class="badge">{{ m.role }}</span></span>
+          <select v-if="m.user_id && m.role !== 'owner'" :value="m.role"
+            :aria-label="`Role of ${m.email}`" @change="changeRole(m, $event)">
+            <option value="analyst">Analyst</option><option value="viewer">Viewer</option>
+          </select>
+          <button v-if="m.role !== 'owner'" type="button" class="danger" @click="remove(m)">
+            Remove</button>
         </p>
-        <form @submit.prevent="invite">
-          <input v-model="email" type="email" required aria-label="Email to invite">
+        <form class="row" @submit.prevent="invite">
+          <input v-model="email" type="email" required aria-label="Email to invite"
+            placeholder="Email to invite">
           <select v-model="role" aria-label="Role">
             <option value="analyst">Analyst</option><option value="viewer">Viewer</option>
           </select>
           <button>Invite</button>
         </form>
-        <button v-if="project.archived_at || project.deleted_at"
-          @click="run(() => api(`${url}/restore`, undefined, 'POST'))">Restore</button>
-        <button v-else @click="run(() => api(`${url}/archive`, undefined, 'POST'))">Archive</button>
-        <button v-if="!project.deleted_at" @click="destroy">Delete</button>
-      </template>
+      </details>
+      <details v-if="project.role === 'owner'">
+        <summary>Project settings</summary>
+        <p><a :href="`/api/v1${url}/export.zip`">Download project archive (redacted text, all audio)</a></p>
+        <p class="row">
+          <button v-if="project.archived_at || project.deleted_at" type="button"
+            @click="run(() => api(`${url}/restore`, undefined, 'POST'))">Restore</button>
+          <button v-else type="button"
+            @click="run(() => api(`${url}/archive`, undefined, 'POST'))">Archive</button>
+          <button v-if="!project.deleted_at" type="button" class="danger" @click="destroy">
+            Delete project</button>
+        </p>
+      </details>
     </template>
   </section>
 </template>

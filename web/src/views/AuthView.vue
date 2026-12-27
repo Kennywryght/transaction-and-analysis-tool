@@ -52,7 +52,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <form class="card" @submit.prevent="submit">
+  <form class="card auth" @submit.prevent="submit">
     <h1>{{ titles[mode] }}</h1>
     <label v-if="mode === 'register'">Name
       <input v-model="form.name" required maxlength="100" autocomplete="name"></label>

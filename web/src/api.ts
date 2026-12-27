@@ -7,10 +7,11 @@ export class ApiError extends Error {
 let refreshing: Promise<boolean> | null = null;
 
 function send(path: string, body?: object, method = "GET"): Promise<Response> {
+  const binary = body instanceof Blob;
   return fetch(`/api/v1${path}`, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : {},
-    body: body ? JSON.stringify(body) : undefined,
+    headers: body ? { "Content-Type": binary ? "application/octet-stream" : "application/json" } : {},
+    body: binary ? body : body ? JSON.stringify(body) : undefined,
   });
 }
 

@@ -108,6 +108,8 @@ def login(db: Session, email: str, password: str) -> tuple[str, str]:
         raise AppError(401, "invalid_credentials", "Wrong email or password.")
     if user.verified_at is None:
         raise AppError(403, "email_unverified", "Verify your email before signing in.")
+    if user.disabled_at:
+        raise AppError(403, "disabled", "This account is disabled. Contact an administrator.")
     if throttle:
         db.delete(throttle)
     session = UserSession(user_id=user.id)
@@ -121,12 +123,16 @@ def authenticate(db: Session, access: str) -> UserSession:
     session = repo.session_by_access(db, digest(access))
     if session is None or session.access_expires < now():
         raise AppError(401, "not_signed_in", "Sign in to continue.")
+    if db.get_one(User, session.user_id).disabled_at:
+        raise AppError(401, "not_signed_in", "Sign in to continue.")
     return session
 
 
 def refresh(db: Session, token: str) -> tuple[str, str]:
     session = repo.session_by_refresh(db, digest(token))
     if session is None or session.refresh_expires < now():
+        raise AppError(401, "not_signed_in", "Sign in to continue.")
+    if db.get_one(User, session.user_id).disabled_at:
         raise AppError(401, "not_signed_in", "Sign in to continue.")
     tokens = issue(session)
     db.commit()

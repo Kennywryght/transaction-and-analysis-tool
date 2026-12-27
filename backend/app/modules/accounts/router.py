@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response
 from pydantic import AfterValidator, BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
@@ -40,6 +40,9 @@ class ResetIn(TokenIn):
 class Me(BaseModel):
     name: str
     email: str
+    language: str
+    timezone: str
+    is_admin: bool
 
 
 def current(db: Db, access: Annotated[str, Cookie()] = "") -> UserSession:
@@ -79,7 +82,7 @@ def refresh(db: Db, response: Response, refresh: Annotated[str, Cookie()] = "") 
 @router.get("/me")
 def me(db: Db, session: Current) -> Me:
     user = db.get_one(User, session.user_id)
-    return Me(name=user.name, email=user.email)
+    return Me.model_validate(user, from_attributes=True)
 
 
 @router.post("/logout", status_code=204)
@@ -106,5 +109,6 @@ def confirm_reset(body: ResetIn, db: Db) -> None:
     service.reset_password(db, body.token, body.password)
 
 
-def current_user(db: Db, session: Current) -> User:
+def current_user(request: Request, db: Db, session: Current) -> User:
+    request.state.user_id = session.user_id  # for the audit log
     return db.get_one(User, session.user_id)

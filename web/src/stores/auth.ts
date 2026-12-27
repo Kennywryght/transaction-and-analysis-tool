@@ -6,6 +6,9 @@ import { api } from "../api";
 export interface User {
   name: string;
   email: string;
+  language: string;
+  timezone: string;
+  is_admin: boolean;
 }
 
 export const useAuth = defineStore("auth", () => {
